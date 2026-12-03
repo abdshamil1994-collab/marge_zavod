@@ -1,0 +1,79 @@
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; }
+body {
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(160deg,#1a2332,#0d1219);
+  color:#e8eef7; user-select:none; overflow-x:hidden;
+}
+#app { max-width:480px; margin:0 auto; padding:12px; }
+.screen { display:none; }
+.screen.active { display:block; }
+h1 { text-align:center; font-size:26px; margin-top:40px; }
+.subtitle { text-align:center; color:#8fa1b8; margin:6px 0 24px; }
+.hint { text-align:center; color:#5d6f85; font-size:12px; margin-top:14px; }
+
+.auth-box { background:#182233; border:1px solid #2a3a52; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+input {
+  background:#0f1722; border:1px solid #2a3a52; color:#e8eef7; border-radius:10px;
+  padding:12px 14px; font-size:16px; outline:none; width:100%;
+}
+input:focus { border-color:#4a90d9; }
+.auth-btns { display:flex; gap:10px; }
+.msg { min-height:20px; font-size:13px; text-align:center; color:#ff8080; }
+.msg.ok { color:#7ee08a; }
+
+.btn {
+  background:#22314a; color:#e8eef7; border:1px solid #33507a; border-radius:10px;
+  padding:12px 16px; font-size:15px; cursor:pointer; flex:1; transition:.15s;
+}
+.btn:active { transform:scale(.97); }
+.btn.primary { background:#2f6fb3; border-color:#4a90d9; font-weight:600; }
+.btn.small { padding:8px 12px; font-size:13px; flex:0 0 auto; }
+.btn.danger { border-color:#7a3333; background:#3a2222; flex:0 0 auto; }
+.btn:disabled { opacity:.4; }
+
+header { display:flex; gap:12px; align-items:center; padding:6px 2px; }
+.stat { background:#182233; border:1px solid #2a3a52; border-radius:10px; padding:6px 12px; font-size:15px; }
+.stat b { font-variant-numeric:tabular-nums; }
+#save-status { font-size:11px; color:#5d6f85; }
+
+#xpbar { position:relative; height:16px; background:#0f1722; border-radius:8px; margin:8px 0 12px; overflow:hidden; }
+#xpfill { height:100%; width:0%; background:linear-gradient(90deg,#2f6fb3,#54c0ff); transition:width .3s; }
+#xptext { position:absolute; inset:0; text-align:center; font-size:11px; line-height:16px; color:#cfe3ff; }
+
+#grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+.cell {
+  aspect-ratio:1; background:#141d2c; border:1px solid #253449; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0; position:relative;
+}
+.cell.selected { border-color:#ffd54a; box-shadow:0 0 0 2px #ffd54a55 inset; }
+.part {
+  width:82%; height:82%; border-radius:50%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; font-weight:700; color:#0d1219;
+}
+.part .pl { font-size:16px; line-height:1; }
+.part .pn { font-size:8px; margin-top:1px; opacity:.75; }
+
+#sel-info { text-align:center; font-size:12px; color:#5d6f85; margin:10px 0; min-height:16px; }
+
+#factory { display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:#182233; border:1px solid #2a3a52; border-radius:12px; padding:10px 12px; font-size:13px; }
+#f-progress { height:6px; background:#0f1722; border-radius:3px; margin-top:6px; width:170px; }
+#f-fill { height:100%; width:0%; background:#7ee08a; border-radius:3px; }
+
+#orders-wrap h3 { margin:14px 0 8px; font-size:15px; color:#8fa1b8; }
+#orders { display:flex; flex-direction:column; gap:8px; }
+.order { display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:#182233; border:1px solid #2a3a52; border-radius:12px; padding:10px 12px; }
+.order .o-part { font-size:13px; }
+.order .o-reward { font-size:13px; color:#7ee08a; }
+.order .btn { flex:0 0 auto; }
+.order.done { opacity:.55; }
+
+.row-btns { display:flex; gap:10px; margin-top:14px; }
+
+.modal { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:10; }
+.modal.active { display:flex; }
+.modal-box { background:#1b2740; border:1px solid #33507a; border-radius:16px; padding:24px; text-align:center; width:min(320px,90vw); }
+.modal-box h2 { margin-bottom:8px; }
+#d-reward { font-size:26px; font-weight:700; color:#ffd54a; margin:12px 0 18px; }

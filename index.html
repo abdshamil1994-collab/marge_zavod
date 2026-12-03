@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Merge-завод</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ЭКРАН ВХОДА -->
+  <div id="auth-screen" class="screen active">
+    <h1>⚙️ Merge-завод</h1>
+    <p class="subtitle">Соединяй детали — строй империю</p>
+    <div class="auth-box">
+      <input id="auth-login" placeholder="Логин" maxlength="32" autocomplete="username">
+      <input id="auth-pass" type="password" placeholder="Пароль" maxlength="32" autocomplete="current-password">
+      <div class="auth-btns">
+        <button id="btn-login" class="btn primary">Войти</button>
+        <button id="btn-register" class="btn">Регистрация</button>
+      </div>
+      <div id="auth-msg" class="msg"></div>
+    </div>
+    <p class="hint">Прогресс сохраняется на сервере</p>
+  </div>
+
+  <!-- ЭКРАН ИГРЫ -->
+  <div id="game-screen" class="screen">
+    <header>
+      <div class="stat"><span class="ico">💰</span><b id="h-coins">0</b></div>
+      <div class="stat"><span class="ico">⭐</span><b id="h-level">1</b></div>
+      <div class="stat"><span id="save-status">—</span></div>
+    </header>
+    <div id="xpbar"><div id="xpfill"></div><span id="xptext"></span></div>
+
+    <div id="grid"></div>
+    <div id="sel-info">Нажми на деталь, потом на клетку — переместить или соединить</div>
+
+    <div id="factory">
+      <div>🏭 Завод: <span id="f-lvl">1 ур.</span> — деталь каждые <span id="f-time">6 с</span>
+        <div id="f-progress"><div id="f-fill"></div></div>
+      </div>
+      <button id="btn-factory" class="btn small">Улучить (<span id="f-cost">200</span>💰)</button>
+    </div>
+
+    <div id="orders-wrap">
+      <h3>Заказы</h3>
+      <div id="orders"></div>
+    </div>
+
+    <div class="row-btns">
+      <button id="btn-sell" class="btn" disabled>Продать выбранное</button>
+      <button id="btn-logout" class="btn danger">Выход</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ЕЖЕДНЕВНОЙ НАГРАДЫ -->
+  <div id="daily-modal" class="modal">
+    <div class="modal-box">
+      <h2>🎁 Ежедневная награда!</h2>
+      <p>День <b id="d-streak">1</b> подряд</p>
+      <div id="d-reward"></div>
+      <button id="btn-daily" class="btn primary">Забрать</button>
+    </div>
+  </div>
+
+</div>
+<script src="game.js"></script>
+</body>
+</html>
