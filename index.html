@@ -119,6 +119,18 @@
   </div>
 
 </div>
+<script>
+/* Встроенная диагностика: работает ДАЖЕ если game.js не загрузился */
+window.onerror = function(m, s, l) {
+  var e = document.getElementById('auth-msg');
+  if (e) { e.className = 'msg'; e.textContent = '⚠️ Ошибка: ' + m + ' (строка ' + l + ')'; }
+};
+window.addEventListener('unhandledrejection', function(ev) {
+  var e = document.getElementById('auth-msg');
+  if (e) { e.className = 'msg'; e.textContent = '⚠️ ' + ev.reason; }
+});
+window.__boot = false;
+</script>
 <script src="game.js"></script>
 </body>
 </html>
