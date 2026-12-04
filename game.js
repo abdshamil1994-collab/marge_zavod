@@ -1,8 +1,6 @@
-/* Диагностика: показываем любую ошибку JS на экране входа */
-window.onerror = (m) => {
-  const e = document.getElementById('auth-msg') || document.getElementById('save-status');
-  if (e) { e.className = 'msg'; e.textContent = '⚠️ ' + m; }
-};
+/* Маркер успешной загрузки + подтверждение boot (диагностика — в index.html) */
+window.__boot = true;
+try { const _h = document.querySelector('.hint'); if (_h) _h.textContent = '✅ Игра загружена'; } catch(_e) {}
 /* ========= КЛИНОК И ЛЕГИОН — игровая логика ========= */
 const OFFLINE = true; // false = подключить PHP/MySQL хостинг (см. api/ merge-проекта)
 const API = '../api/';
@@ -426,4 +424,4 @@ function renderBattle(){
   $('hptext').textContent=fmt(Math.max(0,Math.ceil(M.hp)))+' / '+fmt(M.max);
   $('dps-info').textContent='DPS: '+fmt(dpsTotal(S));
   $('click-info').textContent='Клик: '+fmt(clickDmgBase(S)*(buffActive(S,'rage')?3:1));
-  $('kill-info').textContent=isBossStag
+  $('kill-info').textContent=isBossStage(S.stage)?'⚔️ БОСС ⚔️':S.kill
