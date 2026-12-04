@@ -44,7 +44,7 @@ header { display:flex; gap:10px; align-items:center; padding:4px 0 12px; }
 .buff-chip { background:#221c3d; border:1px solid #4a3d80; border-radius:8px; padding:4px 10px; font-size:12px; }
 
 .seg { display:flex; background:#221c3d; border:1px solid #3a3160; border-radius:12px; padding:4px; gap:4px; margin-bottom:12px; }
-.seg-btn { flex:1; background:transparent; border:none; color:#9a8fc0; padding:10px; font-size:15px; border-radius:9px; cursor:pointer; }
+.seg-btn { flex:1; background:transparent; border:none; color:#9a8fc0; padding:10px 4px; font-size:13px; border-radius:9px; cursor:pointer; }
 .seg-btn.active { background:#5a3fd4; color:#fff; font-weight:600; }
 .up-list { display:flex; flex-direction:column; gap:10px; }
 .up-row { display:flex; align-items:center; gap:10px; background:#221c3d; border:1px solid #3a3160; border-radius:12px; padding:12px; }
