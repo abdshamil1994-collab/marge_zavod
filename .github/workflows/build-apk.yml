@@ -3,7 +3,7 @@ name: Сборка APK
 on:
   push:
     branches: [main]
-  workflow_dispatch:   # кнопка «запустить вручную» в разделе Actions
+  workflow_dispatch:
 
 jobs:
   build:
@@ -11,14 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Сборка сама раскладывает файлы по папкам
+      - name: "Диагностика: что в репозитории"
+        run: ls -la
+
+      - name: Раскладываем веб-файлы по папке www
         run: |
           mkdir -p www
-          mv index.html style.css game.js www/
+          for f in index.html style.css game.js; do
+            [ -f "$f" ] && mv "$f" www/ || echo "ВНИМАНИЕ: нет файла $f в корне"
+          done
+          ls -la www
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:
@@ -26,7 +32,7 @@ jobs:
           java-version: 17
 
       - name: Установка зависимостей
-        run: npm ci || npm install
+        run: npm install --no-audit --no-fund
 
       - name: Добавление Android-платформы
         run: npx cap add android
@@ -38,7 +44,7 @@ jobs:
         run: sed -i 's/versionName "1.0"/versionName "1.0.${{ github.run_number }}"/' android/app/build.gradle
 
       - name: Сборка APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --console=plain
 
       - name: Отдаём APK на скачивание
         uses: actions/upload-artifact@v4
