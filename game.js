@@ -1,3 +1,8 @@
+/* Диагностика: показываем любую ошибку JS на экране входа */
+window.onerror = (m) => {
+  const e = document.getElementById('auth-msg') || document.getElementById('save-status');
+  if (e) { e.className = 'msg'; e.textContent = '⚠️ ' + m; }
+};
 /* ========= КЛИНОК И ЛЕГИОН — игровая логика ========= */
 const OFFLINE = true; // false = подключить PHP/MySQL хостинг (см. api/ merge-проекта)
 const API = '../api/';
@@ -421,7 +426,4 @@ function renderBattle(){
   $('hptext').textContent=fmt(Math.max(0,Math.ceil(M.hp)))+' / '+fmt(M.max);
   $('dps-info').textContent='DPS: '+fmt(dpsTotal(S));
   $('click-info').textContent='Клик: '+fmt(clickDmgBase(S)*(buffActive(S,'rage')?3:1));
-  $('kill-info').textContent=isBossStage(S.stage)?'⚔️ БОСС ⚔️':S.kills+'/'+KILLS_PER_STAGE;
-  const chips=[];
-  Object.entries(BUFFS).forEach(([id,b])=>{
-    if(buffActive(S,id)) chips.push(`<span class="buff-chip">${b.icon} ${b.name} ${Math.ceil((S.buffs[id]-Date.now())/1000)}с</s
+  $('kill-info').textContent=isBossStag
