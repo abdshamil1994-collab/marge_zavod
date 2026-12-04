@@ -45,12 +45,14 @@ const monsterHp = st => Math.round(15 * Math.pow(1.32, st-1) * (isBossStage(st)?
 const goldDrop  = st => Math.round(6 * Math.pow(1.28, st-1));
 const heroCost  = lvl => Math.round(15 * Math.pow(1.35, lvl));
 const helperCost= (h, n) => Math.round(h.cost * Math.pow(1.22, n));
-const clickDmgBase = s => (1 + s.heroLvl*3) * Math.pow(2, s.upClick||0);
+const clickDmgBase = s => (1 + s.heroLvl*3) * Math.pow(2, s.upClick||0) * (1 + 0.5*((s.pres&&s.pres.click)||0));
 const critChance = s => Math.min(0.6, (s.upCrit||0)*0.05);
-const goldMult  = s => Math.pow(1.25, s.upGold||0);
-const dpsTotal  = s => HELPERS.reduce((a,h)=>a+(s.helpers[h.id]||0)*h.dps,0) * (buffActive(s,'legion')?2:1);
+const goldMult  = s => Math.pow(1.25, s.upGold||0) * (1 + 0.25*((s.pres&&s.pres.gold)||0));
+const dpsTotal  = s => HELPERS.reduce((a,h)=>a+(s.helpers[h.id]||0)*h.dps,0) * (buffActive(s,'legion')?2:1) * (1 + 0.5*((s.pres&&s.pres.dps)||0));
 const buffActive = (s,id) => (s.buffs[id]||0) > Date.now();
 const prestigeGain = s => Math.max(0, Math.floor(s.maxStage/5) + s.prestigeCount*2);
+const ppGain = s => Math.max(0, Math.floor(s.maxStage/5));
+const startStage = s => Math.min(1 + 5*((s.pres&&s.pres.start)||0), Math.max(1,(s.maxStage||1)-1));
 
 /* ---------- хранилище (офлайн-эмуляция API) ---------- */
 function lsDb(){return JSON.parse(localStorage.getItem('cl_db')||'{}');}
@@ -59,7 +61,7 @@ function freshPlayer(){
   return { pass_hash:null, gold:0, dia:10, stage:1, kills:0, heroLvl:1,
     upClick:0, upCrit:0, upGold:0,
     helpers:{}, buffs:{}, ach:{}, lastDaily:null, dailyStreak:0, bestStreak:0,
-    prestigeCount:0, maxStage:1, xp:0, pLvl:1, stats:{clicks:0,kills:0,bosses:0,goldEarned:0}, lastSeen:Date.now() };
+    prestigeCount:0, maxStage:1, xp:0, pLvl:1, pPoints:0, pres:{click:0,dps:0,gold:0,start:0}, stats:{clicks:0,kills:0,bosses:0,goldEarned:0}, lastSeen:Date.now() };
 }
 async function api(file, params={}, body=null){
   if(!OFFLINE){
@@ -91,7 +93,7 @@ function newState(login, pass, p){
     upClick:p.upClick, upCrit:p.upCrit, upGold:p.upGold,
     helpers:p.helpers||{}, buffs:p.buffs||{}, ach:p.ach||{},
     lastDaily:p.lastDaily, dailyStreak:p.dailyStreak, bestStreak:p.bestStreak||0,
-    prestigeCount:p.prestigeCount, maxStage:p.maxStage, xp:p.xp, pLvl:p.pLvl,
+    prestigeCount:p.prestigeCount, maxStage:p.maxStage, xp:p.xp, pLvl:p.pLvl, pPoints:p.pPoints||0, pres:p.pres||{click:0,dps:0,gold:0,start:0},
     stats:p.stats, lastSeen:p.lastSeen||Date.now() };
 }
 function savePayload(){
@@ -123,6 +125,7 @@ function startGame(){
   $('auth-screen').classList.remove('active');
   $('game-screen').classList.add('active');
   spawnMonster();
+  bossLeft = isBossStage(S.stage) ? BOSS_TIME : 0;
   offlineEarnings();
   checkDaily();
   checkAch();
@@ -203,7 +206,7 @@ function killMonster(){
     S.stats.bosses++;
     const dia=1+Math.floor(S.stage/BOSS_EVERY);
     S.dia+=dia;
-    S.stage++; S.kills=0; bossLeft=0;
+    S.stage++; S.kills=0; bossLeft=isBossStage(S.stage)?BOSS_TIME:0;
     spawnMonster();
     $('boss-title').textContent='👑 Босс повержен!';
     $('boss-reward').textContent='+'+dia+' 💎';
@@ -211,7 +214,7 @@ function killMonster(){
   } else {
     S.kills++;
     if(S.kills>=KILLS_PER_STAGE){
-      S.kills=0; S.stage++; S.maxStage=Math.max(S.maxStage,S.stage); bossLeft=0;
+      S.kills=0; S.stage++; S.maxStage=Math.max(S.maxStage,S.stage); bossLeft=isBossStage(S.stage)?BOSS_TIME:0;
       spawnMonster();
     } else spawnMonster();
   }
@@ -300,6 +303,25 @@ function renderUpgrades(){
     b.onclick=()=>{ if(S.gold>=u.cost){S.gold-=u.cost; u.fn(); checkAch(); renderAll(); save();} };
     row.appendChild(b); w.appendChild(row);
   });
+  const gloryDefs=[
+    {key:'click', icon:'⚔️', name:'Клинок судьбы',  desc:'+50% урон клика навсегда',   mult:s=>'+50%×'+s.pres.click},
+    {key:'dps',   icon:'🛡️', name:'Легион вечный',  desc:'+50% урон помощников навсегда', mult:s=>'+50%×'+s.pres.dps},
+    {key:'gold',  icon:'💰', name:'Золотой жребий', desc:'+25% золота навсегда',      mult:s=>'+25%×'+s.pres.gold},
+    {key:'start', icon:'🚀', name:'Стремительный старт', desc:'Начинай с этажа +5 (сейчас: '+startStage(S)+')', mult:s=>'старт '+(1+5*s.pres.start)},
+  ];
+  const gl=$('up-glory'); gl.innerHTML='';
+  gloryDefs.forEach(u=>{
+    const lvl=S.pres[u.key]||0, cost=lvl+1;
+    const row=document.createElement('div'); row.className='up-row';
+    row.innerHTML=`<span class="up-ico">${u.icon}</span>
+      <span class="up-info"><div class="up-name">${u.name} <span class="up-lvl">ур. ${lvl}</span></div>
+      <div class="up-desc">${u.desc}</div></span>`;
+    const b=document.createElement('button'); b.className='btn small';
+    b.innerHTML=cost+' ⭐';
+    b.disabled=S.pPoints<cost;
+    b.onclick=()=>{ if(S.pPoints>=cost){ S.pPoints-=cost; S.pres[u.key]=lvl+1; renderAll(); save(); } };
+    row.appendChild(b); gl.appendChild(row);
+  });
   const h=$('up-helpers'); h.innerHTML='';
   HELPERS.forEach(x=>{
     const n=S.helpers[x.id]||0;
@@ -341,28 +363,32 @@ function renderProfile(){
   const st=[
     ['🖱️ Кликов', S.stats.clicks],['💀 Убийств', S.stats.kills],
     ['👑 Боссов', S.stats.bosses],['🏔️ Макс. этаж', S.maxStage],
-    ['🪙 Золота всего', fmt(S.stats.goldEarned)],['♻️ Престижей', S.prestigeCount],
+    ['🪙 Золота всего', fmt(S.stats.goldEarned)],['⭐ Очков славы', S.pPoints],['♻️ Престижей', S.prestigeCount],
   ];
   $('p-stats').innerHTML=st.map(([k,v])=>`<div class="stat-cell"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
-  const g=prestigeGain(S);
+  const g=prestigeGain(S), pp=ppGain(S);
   const btn=$('btn-prestige');
   if(S.maxStage<10){ btn.disabled=true; $('prestige-info').textContent='Престиж откроется на 10 этаже'; }
   else {
     btn.disabled=false;
-    $('prestige-info').textContent='Сбросишь золото, этажи, клинок и помощников → получишь '+g+' 💎';
+    $('prestige-info').textContent='Сбросишь прогресс → '+g+' 💎 + '+pp+' ⭐ славы • Старт с '+startStage(S)+' этажа';
   }
 }
 $('btn-prestige').onclick=()=>{
-  const g=prestigeGain(S);
-  if(g<=0) return;
-  if(!confirm('Престиж: всё начнётся заново, но ты получишь '+g+' алмазов. Точно?')) return;
-  const keep={dia:S.dia+g, ach:S.ach, stats:S.stats, prestigeCount:S.prestigeCount+1,
+  const g=prestigeGain(S), pp=ppGain(S);
+  if(pp<=0) return;
+  if(!confirm('Престиж: всё начнётся заново, но ты получишь '+g+' 💎 и '+pp+' ⭐ очков славы. Точно?')) return;
+  const keep={dia:S.dia+g, pPoints:S.pPoints+pp, pres:S.pres, ach:S.ach, stats:S.stats, prestigeCount:S.prestigeCount+1,
     bestStreak:S.bestStreak, pLvl:S.pLvl, xp:S.xp, lastDaily:S.lastDaily, dailyStreak:S.dailyStreak, buffs:S.buffs};
+  const st=startStage(S), saved=S;
   Object.assign(S, freshPlayer(), keep);
-  S.dia=keep.dia; S.ach=keep.ach; S.stats=keep.stats; S.prestigeCount=keep.prestigeCount;
-  S.bestStreak=keep.bestStreak; S.pLvl=keep.pLvl; S.xp=keep.xp;
+  S.stage=st; S.maxStage=Math.max(st, saved.maxStage);
+  S.dia=keep.dia; S.pPoints=keep.pPoints; S.pres=keep.pres; S.ach=keep.ach; S.stats=keep.stats;
+  S.prestigeCount=keep.prestigeCount; S.bestStreak=keep.bestStreak; S.pLvl=keep.pLvl; S.xp=keep.xp;
   S.lastDaily=keep.lastDaily; S.dailyStreak=keep.dailyStreak; S.buffs=keep.buffs;
-  spawnMonster(); checkAch(); renderAll(); save();
+  S.login=saved.login; S.pass=saved.pass;
+  spawnMonster(); bossLeft=isBossStage(S.stage)?BOSS_TIME:0;
+  checkAch(); renderAll(); save();
 };
 
 /* ---------- вкладки ---------- */
@@ -380,8 +406,7 @@ function bindTabs(){
     b.onclick=()=>{
       document.querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
       b.classList.add('active');
-      $('up-hero').style.display = b.dataset.u==='hero'?'flex':'none';
-      $('up-helpers').style.display = b.dataset.u==='helpers'?'flex':'none';
+      ['hero','helpers','glory'].forEach(k=>{ $('up-'+k).style.display = b.dataset.u===k?'flex':'none'; });
     };
   });
 }
@@ -399,22 +424,4 @@ function renderBattle(){
   $('kill-info').textContent=isBossStage(S.stage)?'⚔️ БОСС ⚔️':S.kills+'/'+KILLS_PER_STAGE;
   const chips=[];
   Object.entries(BUFFS).forEach(([id,b])=>{
-    if(buffActive(S,id)) chips.push(`<span class="buff-chip">${b.icon} ${b.name} ${Math.ceil((S.buffs[id]-Date.now())/1000)}с</span>`);
-  });
-  $('buffs-row').innerHTML=chips.join('');
-  renderShop();
-}
-function renderAll(){
-  renderBattle(); renderUpgrades(); renderProfile(); renderAch();
-}
-
-/* ---------- сохранение ---------- */
-async function save(){
-  if(!S) return;
-  try{
-    const r=await api('save.php',{login:S.login,pass:S.pass},savePayload());
-    $('save-status').textContent=r.ok?(OFFLINE?'💾 локально':'Сохр. '+r.saved):('Ошибка: '+r.error);
-  }catch(e){ $('save-status').textContent='Ошибка: '+e.message; }
-}
-$('btn-logout').onclick=async()=>{ await save(); location.reload(); };
-     
+    if(buffActive(S,id)) chips.push(`<span class="buff-chip">${b.icon} ${b.name} ${Math.ceil((S.buffs[id]-Date.now())/1000)}с</s
