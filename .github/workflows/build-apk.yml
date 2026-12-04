@@ -22,6 +22,24 @@ jobs:
           done
           ls -la www
 
+      - name: Зеркало Maven Central (защита от ошибки 429)
+        run: |
+          mkdir -p $HOME/.gradle/init.d
+          cat > $HOME/.gradle/init.d/mirror.gradle <<'EOF'
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                      mavenCentral()
+                  }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  mavenCentral()
+              }
+          }
+          EOF
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -43,8 +61,13 @@ jobs:
       - name: Номер версии = номеру сборки
         run: sed -i 's/versionName "1.0"/versionName "1.0.${{ github.run_number }}"/' android/app/build.gradle
 
-      - name: Сборка APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --console=plain
+      - name: Сборка APK (до 3 попыток)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 25
+          max_attempts: 3
+          retry_wait_seconds: 60
+          command: cd android && chmod +x gradlew && ./gradlew assembleDebug --console=plain
 
       - name: Отдаём APK на скачивание
         uses: actions/upload-artifact@v4
