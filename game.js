@@ -424,4 +424,26 @@ function renderBattle(){
   $('hptext').textContent=fmt(Math.max(0,Math.ceil(M.hp)))+' / '+fmt(M.max);
   $('dps-info').textContent='DPS: '+fmt(dpsTotal(S));
   $('click-info').textContent='Клик: '+fmt(clickDmgBase(S)*(buffActive(S,'rage')?3:1));
-  $('kill-info').textContent=isBossStage(S.stage)?'⚔️ БОСС ⚔️':S.kill
+  $('kill-info').textContent=isBossStage(S.stage)?'⚔️ БОСС ⚔️':S.kills+'/'+KILLS_PER_STAGE;
+  const chips=[];
+  Object.entries(BUFFS).forEach(([id,b])=>{
+    if(buffActive(S,id)) chips.push(`<span class="buff-chip">${b.icon} ${b.name} ${Math.ceil((S.buffs[id]-Date.now())/1000)}с</span>`);
+  });
+  $('buffs-row').innerHTML=chips.join('');
+  renderShop();
+}
+function renderAll(){
+  renderBattle(); renderUpgrades(); renderProfile(); renderAch();
+}
+
+/* ---------- сохранение ---------- */
+async function save(){
+  if(!S) return;
+  try{
+    const r=await api('save.php',{login:S.login,pass:S.pass},savePayload());
+    $('save-status').textContent=r.ok?(OFFLINE?'💾 локально':'Сохр. '+r.saved):('Ошибка: '+r.error);
+  }catch(e){ $('save-status').textContent='Ошибка: '+e.message; }
+}
+$('btn-logout').onclick=async()=>{ await save(); location.reload(); };
+
+/* ===== КОНЕЦ ФАЙЛА: если видишь эту строку в репозитории — файл загрузился целиком ===== */
